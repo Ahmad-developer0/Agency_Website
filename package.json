@@ -8,9 +8,15 @@
     "dev": "node dev-server.mjs",
     "build:css": "tailwindcss -c tailwind.config.cjs -i assets/css/style.src.css -o assets/css/style.min.css --minify && tailwindcss -c tailwind.config.cjs -i assets/css/tailwind.src.css -o assets/css/tailwind.css --minify",
     "prerender": "node scripts/prerender.mjs",
-    "build": "npm run prerender && npm run build:css"
+    "build": "npm run prerender && npm run build:css",
+    "prerender:portfolio": "node scripts/prerender-portfolio.mjs",
+    "images:blog": "node scripts/optimize-blog-images.mjs",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "check:seo": "node scripts/check-seo.mjs",
+    "check": "npm test && npm run check:seo"
   },
   "devDependencies": {
+    "sharp": "^0.33.5",
     "tailwindcss": "^3.4.17"
   }
 }

@@ -24,7 +24,7 @@ const SECTIONS = ["why-grid", "benefits-grid", "services-grid"];
 const elements = Object.fromEntries(SECTIONS.map((id) => [id, { innerHTML: "" }]));
 const sandbox = {
   document: { getElementById: (id) => elements[id] || null, addEventListener() {} },
-  window: {},
+  window: { addEventListener() {} },
   console,
 };
 vm.createContext(sandbox);

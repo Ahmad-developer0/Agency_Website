@@ -36,6 +36,7 @@ Netlify: **Site configuration → Environment variables → Add a variable**
 | `MAIL_FROM` | optional, e.g. `Nexyra Studio <no-reply@nexyrastudio.com>` | overrides the sender address on those emails |
 | `GROK_API_KEY` | your xAI key (`xai-...`) from console.x.ai, or a Groq key (`gsk_...`) | website chat assistant |
 | `TURNSTILE_SECRET_KEY` | the **Secret Key** from Cloudflare → Turnstile | spam check on the contact & booking forms |
+| `MAIL_DRY_RUN` | **local only**, `1` = log form sends instead of emailing (ignored on production deploys) | local testing |
 | `ALLOWED_ORIGINS` | optional, comma separated, e.g. `https://staging.nexyrastudio.com` | extra sites allowed to call the API (nexyrastudio.com and the site's own domain always are) |
 
 > **Before the forms can send:** verify `nexyrastudio.com` in

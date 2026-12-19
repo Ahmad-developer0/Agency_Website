@@ -30,12 +30,33 @@ four variables the site needs.
 | [docs/PROJECTS-GUIDE.md](docs/PROJECTS-GUIDE.md) | Adding portfolio projects, images and results |
 | [docs/supabase-setup.sql](docs/supabase-setup.sql) | Interns table, run once in the Supabase SQL editor |
 | [docs/projects-setup.sql](docs/projects-setup.sql) | Projects table + image bucket, run once |
+| [docs/CASE-STUDIES.md](docs/CASE-STUDIES.md) | Publishing a case study page in `work/` |
+| [docs/HANDOFF-2026-12-salon-offer.md](docs/HANDOFF-2026-12-salon-offer.md) | Salon offer, call/quote flow, portfolio, SEO: changes, tests, release steps |
+
+## Checks and build steps
+
+```bash
+npm test                     # time handling + send API (no network)
+npm run check                # tests + SEO checks (titles, canonicals, sitemap, links, no Base64 images)
+npm run build                # homepage cards + CSS
+npm run prerender:portfolio  # rewrite /portfolio from the published projects
+npm run images:blog          # move Base64 images in blog posts out to AVIF/WebP files
+```
+
+Testing the forms locally without sending real emails or touching Supabase:
+
+```bash
+SUPABASE_URL= SUPABASE_SERVICE_KEY= RESEND_API_KEY= MAIL_DRY_RUN=1 npm run dev
+```
 
 ## Layout
 
 ```
 index.html          Main site
 verify.html         Public certificate verification  → /verify
+portfolio.html      Client projects (pre-rendered)   → /portfolio
+salon-booking-demo.html  Sample salon booking flow   → /salon-booking-demo
+work/               Case studies                     → /work/<slug>
 staff-portal.html   Admin panel: interns + projects  → /staff-portal
 
 lib/                Logic, shared by both platforms

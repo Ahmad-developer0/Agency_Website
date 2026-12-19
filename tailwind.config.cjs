@@ -4,7 +4,7 @@
  *   npm run build:css
  */
 module.exports = {
-  content: ["./*.html", "./assets/js/**/*.js"],
+  content: ["./*.html", "./blog/*.html", "./work/*.html", "./assets/js/**/*.js"],
   theme: { extend: {} },
   plugins: [],
 };

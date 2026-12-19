@@ -109,6 +109,12 @@
   force = true
 
 [[redirects]]
+  from = "/tests/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
   from = "/node_modules/*"
   to = "/404.html"
   status = 404

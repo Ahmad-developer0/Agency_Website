@@ -4,6 +4,7 @@
   "outputDirectory": ".",
   "framework": null,
   "cleanUrls": true,
+  "trailingSlash": false,
   "redirects": [
     {
       "source": "/admin",

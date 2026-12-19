@@ -252,9 +252,9 @@ const servicesData = [
 
 /* ===================================================
    PORTFOLIO
-   Loaded from the database (/api/projects). The section
-   and its nav links stay hidden until there is at least
-   one real project to show.
+   Loaded from the database (/api/projects). The full,
+   crawlable list is pre-rendered into /portfolio
+   (scripts/prerender-portfolio.mjs).
    Tag a project "Sample" or "Concept" in the admin panel
    to label it as a sample / concept project.
 =================================================== */
@@ -272,10 +272,13 @@ async function loadPortfolio() {
     console.warn("Could not load projects:", err);
   }
 
-  if (!portfolioData.length) return;
-
-  document.getElementById("portfolio").hidden = false;
-  document.querySelectorAll("[data-portfolio-link]").forEach((el) => (el.hidden = false));
+  // The section always stays on the page (so /#portfolio works); without
+  // projects it simply points to the portfolio page.
+  if (!portfolioData.length) {
+    document.getElementById("portfolio-grid").innerHTML = `
+      <p class="col-span-full text-center body-muted">See our client projects on the <a href="/portfolio" class="footer-link">portfolio page</a>.</p>`;
+    return;
+  }
   renderPortfolioFilters();
   renderPortfolio();
 }
@@ -326,18 +329,25 @@ function renderServices() {
       const items = servicesData
         .map((item, i) => ({ item, i }))
         .filter(({ item }) => item.group === group);
+      // Services with their own page open the details modal ("Learn more").
+      // The rest have no page yet, so their card says where it really goes:
+      // the call-request form, with the service already chosen.
       const cards = items
-        .map(
-          ({ item, i }, n) => `
-        <a href="${item.url}" class="feature-card reveal-up" style="transition-delay: ${n * 0.08}s; cursor: pointer; color: inherit; text-decoration: none;" onclick="openServiceModal(${i}); return false;">
+        .map(({ item, i }, n) => {
+          const hasPage = item.url.startsWith("/");
+          const href = hasPage ? item.url : `/?service=${encodeURIComponent(item.title)}#book-meeting`;
+          const click = hasPage ? `openServiceModal(${i}); return false;` : `preselectService(servicesData[${i}].title)`;
+          const cta = hasPage ? "Learn more" : "Book a call about this";
+          return `
+        <a href="${href}" class="feature-card reveal-up" style="transition-delay: ${n * 0.08}s; cursor: pointer; color: inherit; text-decoration: none;" onclick="${click}">
           <div class="card-icon">${icon(item.icon)}</div>
           <h4 class="font-display font-bold text-lg mb-3">${item.title}</h4>
           <p class="body-muted text-sm leading-relaxed mb-4">${item.description}</p>
           <div class="inline-flex items-center gap-1 text-sm font-semibold" style="color: var(--accent)">
-            Learn more <span>→</span>
+            ${cta} <span>→</span>
           </div>
-        </a>`,
-        )
+        </a>`;
+        })
         .join("");
       const cols = items.length > 3 ? "lg:grid-cols-4" : "lg:grid-cols-3";
       return `
@@ -472,7 +482,10 @@ function openServiceModal(index) {
         )
         .join("")}
     </div>
-    <a href="#book-meeting" class="btn-primary mt-8 px-6 py-3 rounded-xl font-semibold text-sm inline-block transition-all duration-300 hover:scale-105" onclick="closeModal('service-modal'); preselectService(servicesData[${index}].title)">Book a Free Call →</a>
+    <div class="flex flex-wrap items-center gap-4 mt-8">
+      <a href="#book-meeting" class="btn-primary px-6 py-3 rounded-xl font-semibold text-sm inline-block transition-all duration-300 hover:scale-105" onclick="closeModal('service-modal'); preselectService(servicesData[${index}].title)">Request a Free Call →</a>
+      ${item.url.startsWith("/") ? `<a href="${item.url}" class="text-sm font-semibold" style="color:var(--accent)">Read the full page →</a>` : ""}
+    </div>
   `;
   openModal("service-modal");
 }
@@ -881,171 +894,281 @@ function resetTurnstile(formType) {
 }
 
 /* =================== FORM SUBMISSION =================== */
-// Sends a booking/contact form, then moves to the thank-you page.
-// Spam-check and consent failures stay on the form with a message.
+// Sends a call-request / quote / contact form. Only a confirmed success from
+// the server moves on to the thank-you page. Any failure keeps the visitor on
+// the form with everything they typed, a message, and a WhatsApp fallback.
+
+// One id per filled-in form. The server answers a repeat of the same id as
+// "already done" without emailing twice (double clicks, retries after a
+// slow network). A fresh id is made after each successful send.
+const requestIds = {};
+function requestIdFor(type) {
+  if (!requestIds[type]) {
+    requestIds[type] = (window.crypto && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+  }
+  return requestIds[type];
+}
+
+// A page restored from the back/forward cache must not reuse an id that was
+// already sent, or a genuine second request would be swallowed as a repeat.
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) Object.keys(requestIds).forEach((k) => delete requestIds[k]);
+  document.querySelectorAll("#booking-form, #contact-form").forEach((f) => {
+    const btn = f.querySelector('button[type="submit"]');
+    if (btn && btn.dataset.idle) { btn.disabled = false; btn.innerHTML = btn.dataset.idle; }
+  });
+});
+
+const inFlight = {};
+
 async function submitLead(form, type, payload, whatsappURL, details) {
   const btn = form.querySelector('button[type="submit"]');
   const errorEl = form.querySelector(".form-error");
-  const idleHTML = btn.innerHTML;
+  if (!btn.dataset.idle) btn.dataset.idle = btn.innerHTML;
+  const formKey = form.id;
+  if (inFlight[formKey]) return; // a second click while the first is sending
 
-  function showError(msg) {
+  function showError(msg, withWhatsApp) {
     errorEl.textContent = msg;
+    if (withWhatsApp) {
+      const a = document.createElement("a");
+      a.href = whatsappURL;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = "send your details on WhatsApp";
+      errorEl.append(" You can also ", a, ".");
+    }
     errorEl.hidden = false;
+    errorEl.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  function idle() {
+    inFlight[formKey] = false;
+    btn.disabled = false;
+    btn.removeAttribute("aria-busy");
+    btn.innerHTML = btn.dataset.idle;
   }
   errorEl.hidden = true;
 
-  const token = turnstileToken(type);
+  const token = turnstileToken(formKey === "booking-form" ? "booking" : "contact");
   const needsCheck = !!(window.NEXYRA_CONFIG || {}).TURNSTILE_SITE_KEY;
   if (needsCheck && !token) {
     // Covers a very quick submit before the check has finished loading
     loadTurnstile();
-    showError("Please complete the security check above the button.");
+    showError("Please complete the security check above the button, then try again.");
     return;
   }
 
+  inFlight[formKey] = true;
   btn.disabled = true;
+  btn.setAttribute("aria-busy", "true");
   btn.innerHTML = '<i class="bi bi-hourglass-split mr-2" aria-hidden="true"></i> Sending...';
 
-  let res = {};
+  let res = null;
+  let status = 0;
   try {
     const resp = await fetch(MAIL_API, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...payload, type, consent: form.consent.checked, turnstileToken: token }),
+      body: JSON.stringify({
+        ...payload,
+        type,
+        consent: form.consent.checked,
+        turnstileToken: token,
+        requestId: requestIdFor(type),
+        attribution: readAttribution(),
+      }),
     });
-    res = await resp.json().catch(() => ({}));
+    status = resp.status;
+    res = await resp.json().catch(() => null);
   } catch (err) {
-    console.warn("Mail failed:", err);
+    console.warn("Send failed:", err);
   }
 
-  if (res.code === "captcha" || res.code === "consent") {
-    showError(res.error);
-    btn.disabled = false;
-    btn.innerHTML = idleHTML;
-    resetTurnstile(type);
+  if (res && res.success) {
+    delete requestIds[type];
+    try {
+      sessionStorage.setItem(
+        "nx-thanks",
+        JSON.stringify({ type, ...details, whatsappURL, eventId: `${type}-${Date.now()}` })
+      );
+    } catch (e) { /* the thank-you page falls back to a generic message */ }
+    location.href = "/thank-you";
     return;
   }
 
-  try {
-    sessionStorage.setItem(
-      "nx-thanks",
-      JSON.stringify({ type, ...details, whatsappURL, emailSent: !!res.success })
-    );
-  } catch (e) { /* the thank-you page falls back to a generic message */ }
-  location.href = "/thank-you";
+  // Failure: the visitor's input stays exactly as it was.
+  idle();
+  resetTurnstile(formKey === "booking-form" ? "booking" : "contact"); // a token works once
+  if (res && (res.code === "captcha" || res.code === "consent")) {
+    showError(res.error);
+  } else if (res && res.code === "time") {
+    refreshTimeOptions();
+    showError(res.error);
+    document.getElementById("book-time").focus();
+  } else if (status === 429 && res) {
+    showError(res.error, true);
+  } else if (status === 400 && res && res.error) {
+    showError(res.error);
+  } else {
+    showError("We couldn't send this just now. Your details are still in the form, so please press the button again in a moment.", true);
+  }
 }
 
-/* =================== BOOKING FORM =================== */
+/* =================== CALL REQUEST FORM =================== */
+// There is no live calendar behind this form: the visitor sends a preferred
+// time in their own timezone, and the team confirms a slot by email. The
+// time is checked here and again on the server (assets/js/booking-time.js).
+
+function T() { return window.NxTime; }
+
 function handleBooking(e) {
   e.preventDefault();
   const form = e.target;
   const name = form.name.value.trim();
   const email = form.email.value.trim();
-  const phone = form.phone.value.trim() || "N/A";
-  const company = form.company.value.trim() || "N/A";
+  const phone = form.phone.value.trim();
+  const company = form.company.value.trim();
   const service = form.service.value;
   const date = form.date.value;
-  const tz = BOOKING_TIMEZONES[form.timezone.value] || BOOKING_TIMEZONES["Asia/Karachi"];
-  // e.g. "10:00 AM ET"; the Pakistan Time equivalent goes in the WhatsApp note
-  const time = `${form.time.value} ${tz.abbr}`;
-  const pkTime = pakistanTimeFor(date, form.time.value, form.timezone.value);
-  const message = form.message.value.trim() || "N/A";
+  const time = form.time.value;
+  const timezone = form.timezone.value;
+  const message = form.message.value.trim();
+  const errorEl = form.querySelector(".form-error");
+
+  if (!T()) {
+    errorEl.textContent = "The form is still loading. Please try again in a second.";
+    errorEl.hidden = false;
+    return;
+  }
+  const when = T().checkRequestedTime({ date, time, timezone });
+  if (!when.ok) {
+    refreshTimeOptions();
+    errorEl.textContent = when.error;
+    errorEl.hidden = false;
+    document.getElementById(when.code === "timezone" ? "book-tz" : "book-time").focus();
+    return;
+  }
 
   const whatsappMsg =
-    `*New Meeting Booking!*\n\n` +
+    `*Call request*\n\n` +
     `*Name:* ${name}\n` +
     `*Email:* ${email}\n` +
-    `*Phone:* ${phone}\n` +
-    `*Company:* ${company}\n` +
+    (phone ? `*Phone:* ${phone}\n` : "") +
+    (company ? `*Company:* ${company}\n` : "") +
     `*Service:* ${service}\n` +
-    `*Date:* ${date}\n` +
-    `*Time:* ${time}${pkTime ? ` (${pkTime})` : ""}\n` +
-    `*Details:* ${message}`;
+    `*Preferred time:* ${when.visitorLabel} (${timezone})\n` +
+    `*Team time:* ${when.teamLabel}\n` +
+    (message ? `*Details:* ${message}` : "");
 
   const whatsappURL = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(whatsappMsg)}`;
 
   submitLead(
     form,
     "booking",
-    { name, email, phone, company, service, date, time, message: pkTime ? `${message}\n\n[Pakistan Time: ${pkTime}]` : message },
+    { name, email, phone, company, service, date, time, timezone, message },
     whatsappURL,
-    { name, email, date, time }
+    { name, email, when: when.visitorLabel, timezone }
   );
 }
 
-function initBookingDate() {
-  const dateInput = document.getElementById("book-date");
-  if (dateInput) {
-    dateInput.min = new Date().toISOString().split("T")[0];
-  }
+function timeLabel(hhmm) {
+  const [h, m] = hhmm.split(":").map(Number);
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 }
 
-/* =================== BOOKING TIMEZONE =================== */
-// Slots are picked in the visitor's chosen timezone; for zones other than
-// PKT the hint shows the matching Pakistan Time, which is what our team works in.
-const BOOKING_TIMEZONES = {
-  "America/New_York": { abbr: "ET", label: "US Eastern (ET)" },
-  "America/Chicago": { abbr: "CT", label: "US Central (CT)" },
-  "America/Los_Angeles": { abbr: "PT", label: "US Pacific (PT)" },
-  "Europe/London": { abbr: "UK time", label: "UK time (GMT/BST)" },
-  "Europe/Berlin": { abbr: "CET/CEST", label: "Central European Time (CET/CEST)" },
-  "Asia/Dubai": { abbr: "GST", label: "Gulf Standard Time (GST)" },
-  "Asia/Karachi": { abbr: "PKT", label: "Pakistan Time (PKT)" },
-};
+// Rebuilds the date minimum and the time list for the chosen zone:
+// "today" is the visitor's today, and times already past are left out.
+function refreshTimeOptions() {
+  const nx = T();
+  const dateEl = document.getElementById("book-date");
+  const timeEl = document.getElementById("book-time");
+  const tzEl = document.getElementById("book-tz");
+  if (!nx || !dateEl || !timeEl || !tzEl) return;
+  const zone = tzEl.value;
+  const today = nx.todayIn(zone);
+  // If nothing is left today (late evening), the earliest date is tomorrow
+  const firstDay = nx.availablePreferredTimes(today, zone).length ? today : nx.addDays(today, 1);
+  dateEl.min = firstDay;
+  dateEl.max = nx.addDays(today, nx.MAX_DAYS_AHEAD - 1);
+  if (dateEl.value && dateEl.value < firstDay) dateEl.value = "";
 
-// Minutes a zone is ahead of UTC at a given instant
-function zoneOffsetMinutes(zone, instant) {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", {
-      timeZone: zone, hourCycle: "h23",
-      year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
-    }).formatToParts(instant).map((p) => [p.type, p.value])
-  );
-  const asUTC = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute);
-  return (asUTC - instant.getTime()) / 60000;
+  const previous = timeEl.value;
+  const times = dateEl.value ? nx.availablePreferredTimes(dateEl.value, zone) : nx.PREFERRED_TIMES;
+  timeEl.innerHTML = "";
+  const placeholder = new Option(dateEl.value && !times.length ? "No times left on this date" : "Select a preferred time", "");
+  placeholder.disabled = true;
+  timeEl.add(placeholder);
+  times.forEach((t) => timeEl.add(new Option(timeLabel(t), t)));
+  timeEl.value = times.includes(previous) ? previous : "";
+  updateTimeHint();
 }
 
-// "2026-11-03", "10:00 AM", "America/New_York" → "8:00 PM PKT, Tue 3 Nov"
-function pakistanTimeFor(date, slot, zone) {
-  if (!date || !slot || zone === "Asia/Karachi") return "";
-  const m = /^(\d{1,2}):(\d{2}) (AM|PM)$/.exec(slot);
-  const [y, mo, d] = date.split("-").map(Number);
-  if (!m || !y) return "";
-  const hour = (Number(m[1]) % 12) + (m[3] === "PM" ? 12 : 0);
-  const wall = Date.UTC(y, mo - 1, d, hour, Number(m[2]));
-  let instant = new Date(wall - zoneOffsetMinutes(zone, new Date(wall)) * 60000);
-  instant = new Date(wall - zoneOffsetMinutes(zone, instant) * 60000); // settle DST edges
-  const fmt = (opts) => instant.toLocaleString("en-GB", { timeZone: "Asia/Karachi", ...opts });
-  return `${fmt({ hour: "numeric", minute: "2-digit", hour12: true }).toUpperCase()} PKT, ${fmt({ weekday: "short", day: "numeric", month: "short" })}`;
-}
-
-function initBookingTimezone() {
-  const select = document.getElementById("book-tz");
+function updateTimeHint() {
+  const nx = T();
   const hint = document.getElementById("book-tz-hint");
-  if (!select || !hint) return;
-
-  // Start on the visitor's own zone when it is one we offer
-  try {
-    const local = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (BOOKING_TIMEZONES[local]) select.value = local;
-  } catch (e) { /* keep Pakistan Time */ }
-
-  const update = () => {
-    const tz = BOOKING_TIMEZONES[select.value];
-    const pk = pakistanTimeFor(
-      document.getElementById("book-date").value,
-      document.getElementById("book-time").value,
-      select.value
-    );
-    hint.textContent = `Time slots are in ${tz.label}.` + (pk ? ` That is ${pk} for our team.` : "");
-  };
-  ["book-tz", "book-date", "book-time"].forEach((id) =>
-    document.getElementById(id).addEventListener("change", update)
-  );
-  update();
+  if (!nx || !hint) return;
+  const zone = document.getElementById("book-tz").value;
+  const date = document.getElementById("book-date").value;
+  const time = document.getElementById("book-time").value;
+  const abbr = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "short" })
+    .formatToParts(new Date()).find((p) => p.type === "timeZoneName");
+  let text = `Times are shown in ${zone.replace(/_/g, " ")}${abbr ? ` (${abbr.value})` : ""}. This is a preferred time: we confirm the slot by email.`;
+  if (date && time) {
+    const when = nx.checkRequestedTime({ date, time, timezone: zone });
+    if (when.ok) {
+      text = `You picked ${when.visitorLabel}. For our team in Pakistan that is ${when.teamLabel}.`;
+      if (when.ambiguous) text += " (The clocks change that night; we read it as the first of the two.)";
+      text += when.inTeamHours
+        ? " We will confirm it by email."
+        : " That is outside our usual hours (Mon–Sat, 9 AM–6 PM PKT), so we may suggest the nearest time.";
+    } else {
+      text = when.error;
+    }
+  }
+  hint.textContent = text;
 }
 
-/* Pick a service in the booking dropdown, e.g. from a service card or
+function fillTimezones() {
+  const nx = T();
+  const select = document.getElementById("book-tz");
+  if (!nx || !select) return;
+  const detected = nx.detectTimeZone();
+  const zones = nx.allTimeZones();
+  if (detected && !zones.includes(detected)) zones.unshift(detected);
+  select.innerHTML = "";
+  const common = document.createElement("optgroup");
+  common.label = "Common";
+  const all = document.createElement("optgroup");
+  all.label = "All timezones";
+  zones.forEach((z) => {
+    const group = nx.COMMON_ZONES.includes(z) ? common : all;
+    group.appendChild(new Option(z.replace(/_/g, " "), z));
+  });
+  select.append(common, all);
+  select.value = detected || "America/New_York";
+}
+
+function initCallRequest() {
+  const form = document.getElementById("booking-form");
+  if (!form) return;
+  const start = () => {
+    if (form.dataset.timeReady) return;
+    form.dataset.timeReady = "1";
+    fillTimezones();
+    refreshTimeOptions();
+    document.getElementById("book-tz").addEventListener("change", refreshTimeOptions);
+    document.getElementById("book-date").addEventListener("change", refreshTimeOptions);
+    document.getElementById("book-time").addEventListener("change", updateTimeHint);
+    // A page left open past midnight or for hours: refresh on return
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshTimeOptions(); });
+  };
+  if (T()) start();
+  else window.addEventListener("nxtime-ready", start, { once: true });
+}
+
+/* Pick a service in the call-request dropdown, e.g. from a service card or
    a link like /?service=Business%20Automation#book-meeting */
 function preselectService(title) {
   const select = document.getElementById("book-service");
@@ -1054,27 +1177,57 @@ function preselectService(title) {
   if (option) select.value = option.value;
 }
 
-/* =================== CONTACT FORM =================== */
+/* =================== QUOTE / CONTACT FORM =================== */
+// The contact form doubles as the quote form: links to #quote (or
+// /?lead=quote#contact) open it with "Get a Quote" already chosen.
+function openQuoteForm() {
+  const subject = document.getElementById("contact-subject");
+  if (subject) subject.value = "Get a Quote";
+  const section = document.getElementById("contact");
+  if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
+  const name = document.getElementById("contact-name");
+  if (name) setTimeout(() => name.focus({ preventScroll: true }), 400);
+}
+
+function initQuoteLinks() {
+  document.querySelectorAll('a[href="#quote"], a[data-quote]').forEach((a) =>
+    a.addEventListener("click", (e) => { e.preventDefault(); history.replaceState(null, "", "#contact"); openQuoteForm(); })
+  );
+  const params = new URLSearchParams(location.search);
+  if (params.get("lead") === "quote" || location.hash === "#quote") openQuoteForm();
+}
+
 function handleContact(e) {
   e.preventDefault();
   const form = e.target;
   const name = form.name.value.trim();
   const email = form.email.value.trim();
-  const phone = form.phone.value.trim() || "N/A";
+  const phone = form.phone.value.trim();
   const subject = form.subject.value;
   const message = form.message.value.trim();
+  const type = subject === "Get a Quote" ? "quote" : "contact";
 
   const whatsappMsg =
-    `*New Contact Message!*\n\n` +
+    `*${type === "quote" ? "Quote request" : "New contact message"}*\n\n` +
     `*Name:* ${name}\n` +
     `*Email:* ${email}\n` +
-    `*Phone:* ${phone}\n` +
+    (phone ? `*Phone:* ${phone}\n` : "") +
     `*Subject:* ${subject}\n` +
     `*Message:* ${message}`;
 
   const whatsappURL = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(whatsappMsg)}`;
 
-  submitLead(form, "contact", { name, email, phone, subject, message }, whatsappURL, { name, email });
+  submitLead(form, type, { name, email, phone, subject, message }, whatsappURL, { name, email });
+}
+
+/* Campaign attribution from site-config.js: the saved copy (with analytics
+   consent), or this page's own when the visitor lands and sends right away */
+function readAttribution() {
+  try {
+    const saved = sessionStorage.getItem("nx-attribution");
+    if (saved) return JSON.parse(saved);
+  } catch (e) { /* storage blocked */ }
+  return window.__nxPendingAttribution || {};
 }
 
 /* =================== INIT =================== */
@@ -1085,8 +1238,8 @@ document.addEventListener("DOMContentLoaded", () => {
   renderServices();
   loadPortfolio();   // fetches projects, then shows the section if there are any
   initNavbar();
-  initBookingDate();
-  initBookingTimezone();
+  initCallRequest();
+  initQuoteLinks();
   preselectService(new URLSearchParams(location.search).get("service"));
   initTurnstileLoader();
   observeReveal();

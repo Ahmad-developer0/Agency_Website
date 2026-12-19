@@ -44,7 +44,9 @@ async function loadEnv() {
           (value.startsWith("'") && value.endsWith("'"))) {
         value = value.slice(1, -1);
       }
-      if (key) { process.env[key] = value; loaded++; }
+      // A variable already set in the shell wins, so a test run can blank
+      // out real keys:  SUPABASE_URL= RESEND_API_KEY= MAIL_DRY_RUN=1 npm run dev
+      if (key && !(key in process.env)) { process.env[key] = value; loaded++; }
     }
     console.log(`  .env.local loaded (${loaded} variables)`);
   } catch {
@@ -104,7 +106,7 @@ const server = createServer(async (req, res) => {
 
   // Never serve dotfiles (.env.local holds the API keys) or other private files
   if (pathname.split("/").some((part) => part.startsWith(".")) ||
-      /^\/(node_modules|docs|scripts|netlify)\//.test(pathname)) {
+      /^\/(node_modules|docs|scripts|netlify|tests)\//.test(pathname)) {
     return res.status(404).send("Not found");
   }
 

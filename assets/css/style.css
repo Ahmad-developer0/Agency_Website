@@ -1911,3 +1911,477 @@ body.menu-open {
     margin-top: .1rem;
     color: var(--accent);
 }
+
+/* ==================== NAV: BOOKING DROPDOWN (homepage) ==================== */
+/* A <details> element: opens with a click, Enter or Space, no script needed */
+.nav-dropdown {
+    position: relative;
+}
+
+.nav-dropdown > summary {
+    list-style: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.nav-dropdown > summary::-webkit-details-marker {
+    display: none;
+}
+
+.nav-dropdown > summary::after {
+    content: "";
+    width: 0.4rem;
+    height: 0.4rem;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg) translateY(-2px);
+}
+
+.nav-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    left: 0;
+    min-width: 16rem;
+    padding: 0.4rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.9rem;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+    z-index: 90;
+}
+
+.nav-dropdown-menu a {
+    display: block;
+    padding: 0.6rem 0.8rem;
+    border-radius: 0.6rem;
+    font-size: 0.875rem;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.nav-dropdown-menu a:hover,
+.nav-dropdown-menu a:focus-visible {
+    background: var(--accent-bg);
+    color: var(--accent);
+}
+
+/* ==================== HERO ACTIONS ==================== */
+.hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.hero-also {
+    margin-top: 1rem;
+    font-size: 0.9rem;
+}
+
+.hero-also a {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
+/* ==================== INNER PAGES: NAV ==================== */
+/* Desktop shows the links; phones get a "Menu" disclosure, so every
+   inner page has navigation on small screens too. */
+.page-nav-links {
+    display: none;
+    align-items: center;
+    gap: 1.25rem;
+}
+
+.site-menu {
+    position: relative;
+}
+
+.site-menu > summary {
+    list-style: none;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    padding: 0.55rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+}
+
+.site-menu > summary::-webkit-details-marker {
+    display: none;
+}
+
+.site-menu ul {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.5rem);
+    min-width: 14rem;
+    padding: 0.4rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.9rem;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+    z-index: 90;
+}
+
+.site-menu a {
+    display: block;
+    padding: 0.7rem 0.8rem;
+    border-radius: 0.6rem;
+    font-size: 15px;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.site-menu a:hover,
+.site-menu a:focus-visible {
+    background: var(--accent-bg);
+    color: var(--accent);
+}
+
+@media (min-width: 1024px) {
+    .page-nav-links {
+        display: flex;
+    }
+
+    .site-menu {
+        display: none;
+    }
+}
+
+/* ==================== FORMS ==================== */
+.form-error a {
+    color: inherit;
+    text-decoration: underline;
+    font-weight: 600;
+}
+
+.booking-input optgroup {
+    background: var(--surface);
+    color: var(--text-muted);
+}
+
+/* A ghost button inside article prose keeps its own colours (see .legal a.btn-primary) */
+.legal a.btn-ghost {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.legal a.btn-ghost:hover {
+    color: var(--accent);
+}
+
+/* ==================== SALON PAGE: OPTIONS ==================== */
+.option-grid {
+    display: grid;
+    gap: 1rem;
+    margin: 1.2rem 0 1.6rem;
+}
+
+@media (min-width: 768px) {
+    .option-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+.option-card {
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    padding: 1.1rem 1.2rem;
+    background: var(--surface);
+}
+
+.option-card h3 {
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 0.4rem;
+    line-height: 1.35;
+}
+
+.legal .option-card p,
+.legal .option-card ul {
+    font-size: 14px;
+    margin-bottom: 0.5rem;
+}
+
+.option-card .option-tag {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 0.35rem;
+}
+
+.cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+}
+
+/* ==================== PORTFOLIO PAGE ==================== */
+.work-grid {
+    display: grid;
+    gap: 1.5rem;
+}
+
+@media (min-width: 640px) {
+    .work-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 1024px) {
+    .work-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+.work-card {
+    border: 1px solid var(--border);
+    border-radius: 1.25rem;
+    overflow: hidden;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+}
+
+.work-card img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    display: block;
+    background: var(--surface-2);
+}
+
+.work-card-body {
+    padding: 1.2rem 1.3rem 1.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    flex: 1;
+}
+
+.work-card h2 {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 800;
+    font-size: 1.05rem;
+    color: var(--text);
+}
+
+.work-card p {
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.work-card ul {
+    color: var(--text-muted);
+    font-size: 13.5px;
+    line-height: 1.55;
+    list-style: disc;
+    padding-left: 1.1rem;
+}
+
+.work-card .work-links {
+    margin-top: auto;
+    padding-top: 0.6rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.work-card .work-links a {
+    color: var(--accent);
+    text-decoration: none;
+    min-height: 24px;
+}
+
+.work-card .work-links a:hover {
+    text-decoration: underline;
+}
+
+.work-client {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* ==================== SALON BOOKING DEMO ==================== */
+.demo-shell {
+    border: 1px solid var(--border);
+    border-radius: 1.25rem;
+    background: var(--surface);
+    padding: 1.25rem;
+}
+
+@media (min-width: 640px) {
+    .demo-shell {
+        padding: 1.75rem;
+    }
+}
+
+.demo-banner {
+    border: 1px dashed var(--accent);
+    background: var(--accent-bg);
+    color: var(--text);
+    border-radius: 0.9rem;
+    padding: 0.75rem 1rem;
+    font-size: 14px;
+    margin-bottom: 1.25rem;
+}
+
+.demo-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.demo-steps li {
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+}
+
+.demo-steps li[aria-current="step"] {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-bg);
+}
+
+.demo-steps li.done {
+    color: var(--text);
+}
+
+.demo-options {
+    display: grid;
+    gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+    .demo-options {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.demo-option {
+    text-align: left;
+    border: 2px solid var(--border);
+    border-radius: 0.9rem;
+    padding: 0.9rem 1rem;
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    font: inherit;
+    min-height: 44px;
+}
+
+.demo-option:hover,
+.demo-option:focus-visible {
+    border-color: var(--accent);
+}
+
+.demo-option[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-bg);
+}
+
+.demo-option strong {
+    display: block;
+    font-size: 15px;
+}
+
+.demo-option span {
+    display: block;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.demo-days,
+.demo-slots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.demo-chip {
+    border: 2px solid var(--border);
+    border-radius: 0.7rem;
+    padding: 0.5rem 0.8rem;
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    font: inherit;
+    font-size: 14px;
+    min-height: 44px;
+    min-width: 4.5rem;
+}
+
+.demo-chip:hover:not(:disabled),
+.demo-chip:focus-visible {
+    border-color: var(--accent);
+}
+
+.demo-chip[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #fff;
+}
+
+.dark-mode .demo-chip[aria-pressed="true"] {
+    color: #09090b;
+}
+
+.demo-chip:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    text-decoration: line-through;
+}
+
+.demo-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+}
+
+.demo-summary {
+    border-radius: 0.9rem;
+    background: var(--surface-2);
+    padding: 1rem 1.1rem;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.demo-summary dt {
+    font-weight: 700;
+    color: var(--text);
+}
+
+.demo-summary dd {
+    color: var(--text-muted);
+    margin-bottom: 0.4rem;
+}
+
+.demo-heading {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 800;
+    font-size: 1.1rem;
+    margin-bottom: 0.9rem;
+    color: var(--text);
+}
+
+.demo-heading:focus {
+    outline: none;
+}

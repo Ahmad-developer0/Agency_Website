@@ -89,6 +89,12 @@
 
   banner.querySelector(".cookie-accept").addEventListener("click", () => {
     saveChoice(true);
+    // Keep this visit's campaign source for an enquiry (see site-config.js)
+    try {
+      if (window.__nxPendingAttribution && !sessionStorage.getItem("nx-attribution")) {
+        sessionStorage.setItem("nx-attribution", JSON.stringify(window.__nxPendingAttribution));
+      }
+    } catch (e) { /* storage blocked */ }
     hideBanner();
     loadAnalytics();
   });
@@ -96,10 +102,23 @@
   banner.querySelector(".cookie-reject").addEventListener("click", () => {
     const wasOn = gaLoaded;
     saveChoice(false);
+    try { sessionStorage.removeItem("nx-attribution"); } catch (e) { /* storage blocked */ }
     hideBanner();
     clearAnalyticsCookies();
     // GA is already running on this page; a reload stops it
     if (wasOn) location.reload();
+  });
+
+  // WhatsApp clicks, counted separately from form enquiries. Only the
+  // page and the part of the page are sent, never the message text.
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest('a[href*="wa.me/"], a[href*="api.whatsapp.com"]');
+    if (!link) return;
+    const section = link.closest("section[id], footer, nav, form, .chatbot, [data-track-location]");
+    const where = section
+      ? (section.dataset.trackLocation || section.id || section.tagName.toLowerCase())
+      : "page";
+    window.nxTrack("whatsapp_click", { page_path: location.pathname, link_location: where });
   });
 
   document.addEventListener("click", (e) => {
