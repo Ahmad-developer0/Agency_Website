@@ -2385,3 +2385,33 @@ body.menu-open {
 .demo-heading:focus {
     outline: none;
 }
+
+/* ==================== MODAL SCROLLING ==================== */
+/* Project and service popups scroll inside the card. The bar itself is
+   hidden (it was drawn inside the rounded corner); a fade at the bottom
+   shows there is more to read and goes away at the end. */
+.modal-card {
+    scrollbar-width: none;
+    overscroll-behavior: contain;
+}
+
+.modal-card::-webkit-scrollbar {
+    display: none;
+}
+
+.modal-card::after {
+    content: "";
+    display: block;
+    position: sticky;
+    bottom: -2rem;               /* the card's p-8 bottom padding */
+    height: 72px;
+    margin: -72px -2rem -2rem;   /* overlay the last content, edge to edge */
+    background: linear-gradient(to bottom, transparent, var(--surface) 85%);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.modal-card.has-more::after {
+    opacity: 1;
+}

@@ -565,7 +565,7 @@ function openPortfolioModal(index) {
   const bookBtn = `
     <button type="button" id="case-book-btn"
             class="btn-outline px-6 py-3 rounded-xl font-semibold text-sm inline-flex items-center gap-2 transition-all duration-300 hover:scale-105">
-      Book a Meeting <span aria-hidden="true">&#8594;</span>
+      Request a Call <span aria-hidden="true">&#8594;</span>
     </button>`;
 
   document.getElementById("portfolio-modal-content").innerHTML = `
@@ -681,6 +681,26 @@ function openModal(id) {
   const modal = document.getElementById(id);
   modal.classList.add("open");
   document.body.style.overflow = "hidden";
+  const card = modal.querySelector(".modal-card");
+  if (card) {
+    card.scrollTop = 0;
+    updateModalFade(card);
+    if (!card.dataset.fadeWired) {
+      card.dataset.fadeWired = "1";
+      card.addEventListener("scroll", () => updateModalFade(card), { passive: true });
+    }
+    // The content (and its images) is rebuilt on every open
+    card.querySelectorAll("img").forEach((img) => {
+      if (!img.complete) img.addEventListener("load", () => updateModalFade(card), { once: true });
+    });
+  }
+}
+
+/* Bottom fade while there is more content below (the scrollbar is hidden) */
+function updateModalFade(card) {
+  requestAnimationFrame(() => {
+    card.classList.toggle("has-more", card.scrollHeight - card.scrollTop - card.clientHeight > 8);
+  });
 }
 
 function closeModal(id) {
