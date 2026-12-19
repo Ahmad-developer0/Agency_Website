@@ -1,5 +1,25 @@
 # Handoff: salon offer, call/quote flow, portfolio, SEO & performance
 
+> **Partly reverted.** The owner restored the approved frontend from `3a977ce`
+> on branch `fix/restore-original-frontend`. Reverted:
+> - the salon-first homepage (hero, salon section, navigation, metadata)
+> - the rewritten salon, clinic and Booking & CRM pages
+> - the new inner-page navigation and footers, and the "Book a free call" link targets
+> - the salon booking demo
+> - the chat assistant text
+> - the form labels, copy and options (back to the approved ones)
+>
+> Still in place, behind the approved design:
+> - time validation (visitor's own timezone added to the list, past slots hidden, server re-check)
+> - retry and duplicate-submit protection
+> - honest "not confirmed yet" emails
+> - analytics events and consent-gated attribution
+> - optimized blog images
+> - `/portfolio`, the draft case studies, `trailingSlash`, tests and checks
+>
+> Sections below describe the original change set; anything they say about the
+> homepage, navigation, salon page, demo or clinic copy no longer applies.
+
 Branch: `feat/salon-offer-booking-portfolio`, based on `origin/main` at `3a977ce`.
 Not pushed and not deployed. Production deploy, DNS and live settings are yours.
 

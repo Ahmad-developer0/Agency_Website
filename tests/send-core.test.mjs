@@ -28,7 +28,7 @@ const tomorrow = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York"
 function callRequest(extra = {}) {
   return {
     type: "booking", name: "Test Visitor", email: "visitor@example.com", phone: "", company: "",
-    service: "Salon & Barbershop Booking Setup", date: tomorrow, time: "10:00",
+    service: "Online Appointment Systems", date: tomorrow, time: "10:00",
     timezone: "America/New_York", message: "Two chairs", consent: true,
     requestId: `req-${Math.random().toString(36).slice(2, 12)}`, ...extra,
   };
@@ -36,12 +36,12 @@ function callRequest(extra = {}) {
 
 beforeEach(() => { sent = []; failNext = 0; });
 
-test("a valid call request emails the team and the visitor, worded as a request", async () => {
+test("a valid meeting request emails the team and the visitor, worded as a request", async () => {
   const r = await sendContactEmail(callRequest({ attribution: { utm_source: "google", utm_campaign: "salon<script>" } }), ip());
   assert.equal(r.status, 200);
   assert.equal(sent.length, 2);
   const [admin, customer] = sent;
-  assert.match(admin.subject, /New Call Request \(to confirm\)/);
+  assert.match(admin.subject, /New Meeting Request \(to confirm\)/);
   assert.match(admin.html, /America\/New_York/);
   assert.match(admin.html, /PKT/);                       // team time
   assert.match(admin.html, /T1[45]:00:00\.000Z/);        // UTC (EST or EDT)

@@ -67,24 +67,3 @@ window.NEXYRA_CONFIG = {
     if (consent && consent.analytics) sessionStorage.setItem(KEY, JSON.stringify(data));
   } catch (e) { /* storage blocked: enquiries simply arrive without a source */ }
 })();
-
-/* ============================================
-   Menus built on <details> (homepage "Booking Systems", inner-page
-   "Menu") close on a click outside, a link click or Escape.
-============================================ */
-(function () {
-  const SEL = "details.nav-dropdown[open], details.site-menu[open]";
-  document.addEventListener("click", (e) => {
-    document.querySelectorAll(SEL).forEach((d) => {
-      if (!d.contains(e.target) || e.target.closest("a")) d.open = false;
-    });
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape") return;
-    document.querySelectorAll(SEL).forEach((d) => {
-      d.open = false;
-      const s = d.querySelector("summary");
-      if (s && d.contains(document.activeElement)) s.focus();
-    });
-  });
-})();

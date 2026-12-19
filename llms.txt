@@ -21,16 +21,11 @@ Contact: support@nexyrastudio.com · +92 315 7558885 (WhatsApp) · Faisalabad, P
 ## Industry-specific booking systems
 
 - [Clinic Booking System](https://nexyrastudio.com/booking-system-for-clinics): Patient booking, multi-provider scheduling, SMS and email reminders and patient records for US clinics and dental practices. HIPAA-aware builds. Custom built, not a subscription.
-- [Salon & Barbershop Booking Setup](https://nexyrastudio.com/salon-booking-software): Our main offer for US salons and barbershops: setup on a ready-made platform, platform migration, or a custom build. Staff calendars, deposits, text and email reminders, client migration. Works for single salons and multiple locations.
+- [Salon Booking Software](https://nexyrastudio.com/salon-booking-software): Stylist-wise online booking with real service durations, deposits to cut no-shows, SMS reminders and client history. Works for single salons and multiple locations.
 
 ## Local
 
 - [Web Development in Faisalabad](https://nexyrastudio.com/web-development-faisalabad): Website and software development in Faisalabad — meet in person, work in Urdu or English, and build a site with booking and enquiries.
-
-## Work
-
-- [Portfolio](https://nexyrastudio.com/portfolio): Client websites and software, with the client named on each project.
-- [Salon Booking Demo](https://nexyrastudio.com/salon-booking-demo): A sample salon booking flow with fictional data; nothing is booked.
 
 ## About
 

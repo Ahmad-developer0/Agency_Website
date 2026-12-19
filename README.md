@@ -31,7 +31,7 @@ four variables the site needs.
 | [docs/supabase-setup.sql](docs/supabase-setup.sql) | Interns table, run once in the Supabase SQL editor |
 | [docs/projects-setup.sql](docs/projects-setup.sql) | Projects table + image bucket, run once |
 | [docs/CASE-STUDIES.md](docs/CASE-STUDIES.md) | Publishing a case study page in `work/` |
-| [docs/HANDOFF-2026-12-salon-offer.md](docs/HANDOFF-2026-12-salon-offer.md) | Salon offer, call/quote flow, portfolio, SEO: changes, tests, release steps |
+| [docs/HANDOFF-2026-12-salon-offer.md](docs/HANDOFF-2026-12-salon-offer.md) | Dec 2026 form, SEO and performance work (the salon-first frontend in it was later reverted, see the note at its top) |
 
 ## Checks and build steps
 
@@ -55,7 +55,6 @@ SUPABASE_URL= SUPABASE_SERVICE_KEY= RESEND_API_KEY= MAIL_DRY_RUN=1 npm run dev
 index.html          Main site
 verify.html         Public certificate verification  → /verify
 portfolio.html      Client projects (pre-rendered)   → /portfolio
-salon-booking-demo.html  Sample salon booking flow   → /salon-booking-demo
 work/               Case studies                     → /work/<slug>
 staff-portal.html   Admin panel: interns + projects  → /staff-portal
 
